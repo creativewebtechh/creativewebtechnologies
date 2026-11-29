@@ -1,0 +1,12 @@
+node_modules
+dist
+backend/vendor
+backend/.env
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+*.log
+.vscode
+.idea

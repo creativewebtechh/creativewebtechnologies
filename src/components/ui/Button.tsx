@@ -2,7 +2,7 @@ import { type ButtonHTMLAttributes, type ReactNode } from 'react';
 import clsx from 'clsx';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'orange' | 'outline' | 'secondary' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   children: ReactNode;
 }
@@ -12,22 +12,24 @@ export function Button({
   size = 'md',
   className,
   children,
+  type = 'button',
   ...props
 }: ButtonProps) {
   return (
     <button
+      type={type}
       className={clsx(
         'btn',
         {
           'btn-primary': variant === 'primary',
-          'btn-secondary': variant === 'secondary',
-          'btn-outline': variant === 'outline',
+          'btn-orange': variant === 'orange',
+          'btn-outline': variant === 'outline' || variant === 'secondary',
           'btn-ghost': variant === 'ghost',
         },
         {
-          'px-4 py-2 text-sm': size === 'sm',
-          'px-6 py-3 text-base': size === 'md',
-          'px-8 py-4 text-lg': size === 'lg',
+          'px-5 py-2.5 text-xs': size === 'sm',
+          'px-7 py-3 text-sm': size === 'md',
+          'px-9 py-4 text-sm md:text-base': size === 'lg',
         },
         className
       )}

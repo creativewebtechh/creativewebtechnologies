@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -12,17 +12,28 @@
   }
 
   body {
-    @apply font-sans text-dark bg-white;
+    @apply bg-white font-sans text-brand-charcoal;
   }
 
   * {
-    @apply border-border;
+    @apply border-brand-border;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-turquoise ring-offset-2;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-[-0.03em];
   }
 }
 
 @layer components {
   .container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-6 lg:px-8;
   }
 
   .section {
@@ -30,72 +41,80 @@
   }
 
   .section-heading {
-    @apply text-3xl md:text-4xl font-bold text-primary mb-4;
+    @apply text-3xl font-bold text-brand-charcoal md:text-5xl;
   }
 
   .section-subheading {
-    @apply text-lg text-muted max-w-2xl;
+    @apply mx-auto max-w-3xl text-base leading-relaxed text-muted md:text-lg;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center px-6 py-3 rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-pill px-6 py-3 text-sm font-bold uppercase tracking-[0.08em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply bg-accent text-white hover:bg-accent-700 focus:ring-accent;
+    @apply bg-brand-turquoise text-white shadow-[0_14px_30px_rgba(53,201,189,0.24)] hover:-translate-y-0.5 hover:bg-brand-turquoiseDark focus-visible:ring-brand-turquoise;
   }
 
-  .btn-secondary {
-    @apply bg-primary text-white hover:bg-primary-800 focus:ring-primary;
+  .btn-orange {
+    @apply bg-brand-orange text-white shadow-[0_14px_30px_rgba(243,108,50,0.24)] hover:-translate-y-0.5 hover:bg-brand-orangeDark focus-visible:ring-brand-orange;
   }
 
   .btn-outline {
-    @apply border-2 border-accent text-accent hover:bg-accent hover:text-white focus:ring-accent;
+    @apply border-2 border-brand-charcoal bg-white text-brand-charcoal hover:border-brand-turquoise hover:text-brand-turquoiseDark focus-visible:ring-brand-turquoise;
   }
 
   .btn-ghost {
-    @apply text-dark hover:bg-light focus:ring-accent;
+    @apply text-brand-charcoal hover:bg-brand-light focus-visible:ring-brand-turquoise;
   }
 
   .card {
-    @apply bg-white rounded-xl border border-border p-6 transition-all duration-200 hover:shadow-lg;
+    @apply rounded-3xl border border-brand-border bg-white p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-soft;
   }
 
   .input {
-    @apply w-full px-4 py-3 rounded-lg border border-border bg-white text-dark placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200;
+    @apply w-full rounded-2xl border border-brand-border bg-white px-4 py-3 text-brand-charcoal placeholder:text-muted/70 focus:border-brand-turquoise focus:outline-none focus:ring-2 focus:ring-brand-turquoise/30;
   }
 
   .label {
-    @apply block text-sm font-medium text-dark mb-2;
+    @apply mb-2 block text-sm font-semibold text-brand-charcoal;
   }
 
   .badge {
-    @apply inline-flex items-center px-3 py-1 rounded-full text-sm font-medium;
+    @apply inline-flex items-center rounded-pill px-3 py-1 text-xs font-bold uppercase tracking-[0.12em];
   }
 
-  .badge-primary {
-    @apply bg-accent-50 text-accent;
+  .panel {
+    @apply rounded-panel shadow-panel;
   }
 
-  .badge-secondary {
-    @apply bg-primary-50 text-primary;
+  .organic-shape {
+    border-radius: 46% 54% 58% 42% / 44% 42% 58% 56%;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
 @layer utilities {
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-accent to-violet;
+    @apply bg-gradient-to-r from-brand-turquoise to-brand-turquoiseDark bg-clip-text text-transparent;
   }
 
   .bg-gradient {
-    @apply bg-gradient-to-br from-primary via-primary-900 to-primary-950;
+    @apply bg-gradient-to-br from-brand-charcoal via-primary-800 to-primary-950;
   }
 
   .bg-grid-white {
-    background-image: 
-      linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-    background-size: 50px 50px;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 48px 48px;
   }
 }
 

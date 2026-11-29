@@ -1,82 +1,56 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Smartphone, Globe, Layout } from 'lucide-react';
-import { Button } from '../ui/Button';
+import { assets } from '../../data/assets';
+import { ButtonLink } from '../ui/ButtonLink';
 
 export function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center bg-gradient from-primary via-primary-900 to-primary-950 overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-10 bg-grid-white" />
-
-      {/* Gradient Orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-violet/20 rounded-full blur-3xl" />
-
-      <div className="container relative z-10 py-32">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Content */}
-          <div className="text-white">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-              Build. Innovate.{' '}
-              <span className="text-gradient">Grow.</span>
-            </h1>
-            <p className="text-lg md:text-xl text-gray-300 mb-8 max-w-lg">
-              We design and develop high-performance websites, mobile applications, and custom
-              software solutions that help businesses turn ideas into powerful digital products.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link to="/get-a-quote">
-                <Button variant="primary" size="lg">
-                  Start Your Project
-                  <ArrowRight className="ml-2" size={20} />
-                </Button>
-              </Link>
-              <Link to="/portfolio">
-                <Button variant="outline" size="lg" className="border-white text-white hover:bg-white hover:text-primary">
-                  View Our Work
-                </Button>
-              </Link>
-            </div>
+    <section className="overflow-hidden bg-white pt-10 md:pt-14">
+      <div className="container grid items-center gap-10 pb-16 md:pb-20 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 lg:pb-24">
+        <div className="relative z-10 max-w-2xl">
+          <p className="mb-6 inline-flex items-center gap-2 rounded-pill border border-brand-border bg-brand-pale px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-turquoiseDark">
+            <span className="h-2 w-2 rounded-full bg-brand-orange" />
+            Software engineering company
+          </p>
+          <h1 className="text-[2.65rem] font-extrabold leading-[1.05] text-brand-charcoal sm:text-5xl lg:text-[4.25rem]">
+            Driving Digital
+            <br />
+            Innovation Behind
+            <br />
+            <span className="text-brand-turquoise">Your Success</span>
+          </h1>
+          <p className="mt-7 max-w-xl text-base leading-8 text-muted md:text-lg">
+            Your trusted software engineering partner for innovative web applications, scalable cloud solutions,
+            DevOps engineering and professional technology training.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <ButtonLink to="/contact" variant="primary" size="lg">
+              Contact us <ArrowRight size={18} />
+            </ButtonLink>
+            <ButtonLink to="/services" variant="outline" size="lg">
+              Explore services <ArrowRight size={18} />
+            </ButtonLink>
           </div>
+          <Link
+            to="/about"
+            className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-brand-charcoal underline decoration-brand-orange decoration-2 underline-offset-4 hover:text-brand-turquoiseDark"
+          >
+            Learn about CREATIVEWEB TECHNOLOGIES LIMITED
+          </Link>
+        </div>
 
-          {/* Visual */}
-          <div className="relative hidden lg:block">
-            <div className="relative">
-              {/* Main Card */}
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="bg-white/10 rounded-xl p-4 flex flex-col items-center justify-center gap-2">
-                    <Smartphone className="text-accent" size={32} />
-                    <span className="text-white text-sm font-medium">Mobile</span>
-                  </div>
-                  <div className="bg-white/10 rounded-xl p-4 flex flex-col items-center justify-center gap-2">
-                    <Globe className="text-violet" size={32} />
-                    <span className="text-white text-sm font-medium">Web</span>
-                  </div>
-                  <div className="bg-white/10 rounded-xl p-4 flex flex-col items-center justify-center gap-2">
-                    <Layout className="text-cyan" size={32} />
-                    <span className="text-white text-sm font-medium">Apps</span>
-                  </div>
-                </div>
-                <div className="mt-6 bg-white/5 rounded-xl p-4">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-3 h-3 rounded-full bg-green-400" />
-                    <span className="text-white text-sm">Building your digital future</span>
-                  </div>
-                  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div className="h-full w-3/4 bg-gradient-to-r from-accent to-violet rounded-full" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Floating Elements */}
-              <div className="absolute -top-4 -right-4 bg-accent rounded-xl p-3 shadow-lg">
-                <span className="text-white font-bold">React</span>
-              </div>
-              <div className="absolute -bottom-4 -left-4 bg-violet rounded-xl p-3 shadow-lg">
-                <span className="text-white font-bold">Laravel</span>
-              </div>
-            </div>
+        <div className="relative mx-auto w-full max-w-[620px]">
+          <div className="organic-shape absolute inset-x-5 bottom-5 top-8 bg-brand-pale md:inset-x-10" aria-hidden="true" />
+          <span className="absolute -left-1 top-16 h-1 w-20 rotate-[-28deg] rounded-full bg-brand-orange md:left-0" aria-hidden="true" />
+          <span className="absolute right-2 top-10 h-1 w-24 rotate-[24deg] rounded-full bg-brand-turquoise md:right-4" aria-hidden="true" />
+          <img
+            src={assets.heroIllustration}
+            alt="Developer working at a desk with code on a monitor, laptop and technology symbols"
+            className="relative z-10 w-full object-contain"
+          />
+          <div className="absolute bottom-8 left-2 z-20 rounded-2xl bg-brand-orange px-6 py-4 text-white shadow-[0_18px_45px_rgba(243,108,50,0.28)] md:left-8">
+            <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em]">Quality</span>
+            <span className="block text-sm font-extrabold uppercase tracking-[0.12em]">Engineering</span>
           </div>
         </div>
       </div>

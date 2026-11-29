@@ -1,21 +1,21 @@
 import { Hero } from '../components/sections/Hero';
-import { Trust } from '../components/sections/Trust';
-import { ServicesSection } from '../components/sections/ServicesSection';
-import { WhyChooseUs } from '../components/sections/WhyChooseUs';
-import { PortfolioSection } from '../components/sections/PortfolioSection';
-import { ProcessSection } from '../components/sections/ProcessSection';
+import { AboutSection } from '../components/sections/AboutSection';
+import { WhatWeDo } from '../components/sections/WhatWeDo';
+import { ServiceShowcase } from '../components/sections/ServiceShowcase';
 import { CTASection } from '../components/sections/CTASection';
+import { TrainingSection } from '../components/sections/TrainingSection';
+import { FounderProfile } from '../components/sections/FounderProfile';
 
 export function HomePage() {
   return (
     <>
       <Hero />
-      <Trust />
-      <ServicesSection />
-      <WhyChooseUs />
-      <PortfolioSection />
-      <ProcessSection />
+      <AboutSection />
+      <WhatWeDo />
+      <ServiceShowcase />
       <CTASection />
+      <TrainingSection />
+      <FounderProfile />
     </>
   );
 }

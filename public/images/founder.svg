@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Founder profile placeholder">
+<rect width="800" height="1000" fill="#EAF8F7"/>
+<circle cx="400" cy="380" r="240" fill="#FFFFFF"/>
+<circle cx="400" cy="350" r="140" fill="#F6C7B2"/>
+<path d="M240 350c15-120 76-180 160-180s145 60 160 180c-42-30-92-46-160-46s-118 16-160 46Z" fill="#222222"/>
+<path d="M150 1000c20-300 108-450 250-450s230 150 250 450" fill="#35C9BD"/>
+<path d="M220 410c40 60 96 90 180 90s140-30 180-90" fill="none" stroke="#F36C32" stroke-width="18" stroke-linecap="round"/>
+</svg>

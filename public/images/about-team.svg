@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" role="img" aria-label="Software development team collaborating">
+<rect width="1000" height="760" fill="#EAF8F7"/>
+<circle cx="120" cy="120" r="110" fill="#FFFFFF" opacity="0.6"/>
+<circle cx="890" cy="660" r="160" fill="#D2F0ED"/>
+<rect x="110" y="150" width="780" height="470" rx="42" fill="#FFFFFF"/>
+<rect x="160" y="205" width="680" height="330" rx="24" fill="#F5F7F7"/>
+<rect x="205" y="250" width="220" height="150" rx="16" fill="#222222"/>
+<rect x="575" y="250" width="220" height="150" rx="16" fill="#222222"/>
+<g font-family="monospace" font-size="16" fill="#35C9BD"><text x="224" y="286">const app =</text><text x="224" y="318">createApp();</text><text x="594" y="286">deploy(app,</text><text x="594" y="318">cloud);</text></g>
+<g>
+<circle cx="330" cy="420" r="48" fill="#F36C32"/><path d="M270 590c8-92 26-140 60-140s52 48 60 140" fill="#F36C32"/>
+<circle cx="670" cy="420" r="48" fill="#35C9BD"/><path d="M610 590c8-92 26-140 60-140s52 48 60 140" fill="#35C9BD"/>
+</g>
+<rect x="90" y="620" width="820" height="26" rx="13" fill="#C9D6D5"/>
+</svg>

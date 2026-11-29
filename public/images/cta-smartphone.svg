@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" role="img" aria-label="Person using a smartphone application">
+<rect width="900" height="900" fill="#EAF8F7"/>
+<circle cx="180" cy="190" r="130" fill="#FFFFFF" opacity="0.7"/>
+<circle cx="760" cy="740" r="170" fill="#D2F0ED"/>
+<rect x="295" y="120" width="310" height="630" rx="52" fill="#222222"/>
+<rect x="320" y="165" width="260" height="540" rx="30" fill="#FFFFFF"/>
+<rect x="370" y="145" width="160" height="18" rx="9" fill="#4B5554"/>
+<rect x="350" y="210" width="200" height="92" rx="20" fill="#35C9BD"/>
+<rect x="350" y="330" width="200" height="26" rx="13" fill="#E4EBEB"/>
+<rect x="350" y="375" width="160" height="26" rx="13" fill="#E4EBEB"/>
+<rect x="350" y="445" width="200" height="120" rx="20" fill="#FFF3EE"/>
+<circle cx="450" cy="505" r="34" fill="#F36C32"/>
+<rect x="350" y="600" width="200" height="54" rx="27" fill="#F36C32"/>
+<g><circle cx="250" cy="560" r="90" fill="#F6C7B2"/><path d="M125 900c18-180 62-270 125-270s107 90 125 270" fill="#F36C32"/><path d="M365 630c80 20 130 92 150 180" fill="none" stroke="#F6C7B2" stroke-width="42" stroke-linecap="round"/></g>
+</svg>

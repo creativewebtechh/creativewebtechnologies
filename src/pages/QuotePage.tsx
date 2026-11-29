@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowLeft, Check } from 'lucide-react';
-import { Section } from '../components/ui/Section';
-import { Input } from '../components/ui/Input';
-import { Textarea } from '../components/ui/Textarea';
-import { Select } from '../components/ui/Select';
-import { Button } from '../components/ui/Button';
+import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2 } from 'lucide-react';
 import clsx from 'clsx';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Select } from '../components/ui/Select';
+import { Textarea } from '../components/ui/Textarea';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { api, ApiError, type ApiFieldErrors } from '../lib/api';
+import { validateQuote, validateQuoteStep } from '../lib/validation';
 
 const projectTypes = [
   { value: '', label: 'Select project type' },
-  { value: 'mobile-app', label: 'Mobile App' },
+  { value: 'mobile-app', label: 'Mobile app' },
   { value: 'website', label: 'Website' },
-  { value: 'web-application', label: 'Web Application' },
-  { value: 'ecommerce', label: 'E-Commerce' },
-  { value: 'ui-ux', label: 'UI/UX Design' },
-  { value: 'api-development', label: 'API Development' },
-  { value: 'custom-software', label: 'Custom Software' },
+  { value: 'web-application', label: 'Web application' },
+  { value: 'ecommerce', label: 'E-commerce' },
+  { value: 'ui-ux', label: 'UI/UX design' },
+  { value: 'api-development', label: 'API development' },
+  { value: 'custom-software', label: 'Custom software' },
   { value: 'other', label: 'Other' },
 ];
 
@@ -37,290 +39,314 @@ const timelineOptions = [
 ];
 
 const steps = [
-  { number: 1, title: 'What are you building?' },
-  { number: 2, title: 'Tell us about the project' },
-  { number: 3, title: 'Budget and timeline' },
-  { number: 4, title: 'Your contact information' },
-  { number: 5, title: 'Review and submit' },
+  'What are you building?',
+  'Tell us about the project',
+  'Budget and timeline',
+  'Your contact information',
+  'Review and submit',
 ];
 
+const initialValues = {
+  project_type: '',
+  description: '',
+  budget: '',
+  timeline: '',
+  name: '',
+  email: '',
+  phone: '',
+  company: '',
+};
+
 export function QuotePage() {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState({
-    projectType: '',
-    description: '',
-    budget: '',
-    timeline: '',
-    name: '',
-    email: '',
-    phone: '',
-    company: '',
+  useDocumentMeta({
+    title: 'Get a quote',
+    description: 'Request a project quote from CREATIVEWEB TECHNOLOGIES LIMITED for software, web, cloud or DevOps work.',
   });
+
+  const [currentStep, setCurrentStep] = useState(1);
+  const [values, setValues] = useState(initialValues);
+  const [errors, setErrors] = useState<ApiFieldErrors>({});
+  const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [reference, setReference] = useState('');
 
-  const updateFormData = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const setField = (field: keyof typeof initialValues, value: string) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: '' }));
   };
 
-  const nextStep = () => {
-    if (currentStep < 5) {
-      setCurrentStep(currentStep + 1);
+  const handleNext = () => {
+    const stepErrors = validateQuoteStep(currentStep, values);
+    setErrors(stepErrors);
+    if (Object.keys(stepErrors).length > 0) {
+      setFormError('Please complete the highlighted fields before continuing.');
+      return;
     }
+    setFormError('');
+    setCurrentStep((step) => Math.min(step + 1, steps.length));
   };
 
-  const prevStep = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
+  const handleBack = () => {
+    setErrors({});
+    setFormError('');
+    setCurrentStep((step) => Math.max(step - 1, 1));
   };
 
   const handleSubmit = async () => {
+    const allErrors = validateQuote(values);
+    setErrors(allErrors);
+    if (Object.keys(allErrors).length > 0) {
+      setFormError('Please correct the highlighted fields.');
+      const firstStep = Object.keys(allErrors)[0];
+      if (firstStep === 'project_type') {
+        setCurrentStep(1);
+      } else if (firstStep === 'description') {
+        setCurrentStep(2);
+      } else if (firstStep === 'budget' || firstStep === 'timeline') {
+        setCurrentStep(3);
+      } else if (['name', 'email', 'phone'].includes(firstStep)) {
+        setCurrentStep(4);
+      }
+      return;
+    }
+
     setIsSubmitting(true);
-    
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    
-    setIsSubmitting(false);
-    setSubmitStatus('success');
+    setFormError('');
+    try {
+      const response = await api.post<{ message: string; reference: string }>('/quotes', values);
+      setReference(response.reference);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrors(error.errors ?? {});
+        setFormError(error.message);
+      } else {
+        setFormError('We could not submit your quote request. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const renderStepContent = () => {
+  const renderStep = () => {
     switch (currentStep) {
       case 1:
         return (
           <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-primary mb-4">What are you building?</h3>
+            <h2 className="text-2xl font-bold text-brand-charcoal">What are you building?</h2>
             <Select
-              label="Project Type"
+              label="Project type"
               options={projectTypes}
-              value={formData.projectType}
-              onChange={(e) => updateFormData('projectType', e.target.value)}
+              value={values.project_type}
+              error={errors.project_type}
+              onChange={(event) => setField('project_type', event.target.value)}
             />
           </div>
         );
       case 2:
         return (
           <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-primary mb-4">Tell us about the project</h3>
+            <h2 className="text-2xl font-bold text-brand-charcoal">Tell us about the project</h2>
             <Textarea
-              label="Project Description"
-              value={formData.description}
-              onChange={(e) => updateFormData('description', e.target.value)}
-              placeholder="Describe your project, goals, and any specific requirements..."
+              label="Project description"
+              value={values.description}
+              error={errors.description}
+              onChange={(event) => setField('description', event.target.value)}
+              placeholder="Describe the product, the problem it solves and the outcome you need."
+              rows={7}
             />
           </div>
         );
       case 3:
         return (
           <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-primary mb-4">Budget and timeline</h3>
+            <h2 className="text-2xl font-bold text-brand-charcoal">Budget and timeline</h2>
             <Select
-              label="Budget Range"
+              label="Budget range"
               options={budgetOptions}
-              value={formData.budget}
-              onChange={(e) => updateFormData('budget', e.target.value)}
+              value={values.budget}
+              error={errors.budget}
+              onChange={(event) => setField('budget', event.target.value)}
             />
             <Select
               label="Timeline"
               options={timelineOptions}
-              value={formData.timeline}
-              onChange={(e) => updateFormData('timeline', e.target.value)}
+              value={values.timeline}
+              error={errors.timeline}
+              onChange={(event) => setField('timeline', event.target.value)}
             />
           </div>
         );
       case 4:
         return (
           <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-primary mb-4">Your contact information</h3>
-            <div className="grid md:grid-cols-2 gap-6">
+            <h2 className="text-2xl font-bold text-brand-charcoal">Your contact information</h2>
+            <div className="grid gap-6 md:grid-cols-2">
               <Input
-                label="Name"
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => updateFormData('name', e.target.value)}
+                label="Your name"
+                value={values.name}
+                error={errors.name}
+                onChange={(event) => setField('name', event.target.value)}
                 placeholder="Your name"
+                autoComplete="name"
               />
               <Input
                 label="Company"
-                type="text"
-                value={formData.company}
-                onChange={(e) => updateFormData('company', e.target.value)}
+                value={values.company}
+                error={errors.company}
+                onChange={(event) => setField('company', event.target.value)}
                 placeholder="Company name (optional)"
+                autoComplete="organization"
               />
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid gap-6 md:grid-cols-2">
               <Input
-                label="Email"
+                label="Email address"
                 type="email"
-                required
-                value={formData.email}
-                onChange={(e) => updateFormData('email', e.target.value)}
-                placeholder="your@email.com"
+                value={values.email}
+                error={errors.email}
+                onChange={(event) => setField('email', event.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
               />
               <Input
-                label="Phone"
+                label="Phone number"
                 type="tel"
-                value={formData.phone}
-                onChange={(e) => updateFormData('phone', e.target.value)}
-                placeholder="+234 816 726 3577"
+                value={values.phone}
+                error={errors.phone}
+                onChange={(event) => setField('phone', event.target.value)}
+                placeholder="+234 800 000 0000"
+                autoComplete="tel"
               />
-            </div>
-          </div>
-        );
-      case 5:
-        return (
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold text-primary mb-4">Review and submit</h3>
-            <div className="bg-white rounded-xl p-6 border border-border">
-              <div className="space-y-4">
-                <div>
-                  <span className="text-sm text-muted">Project Type</span>
-                  <p className="font-medium text-dark">
-                    {projectTypes.find((t) => t.value === formData.projectType)?.label || 'Not selected'}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-sm text-muted">Description</span>
-                  <p className="font-medium text-dark">{formData.description || 'Not provided'}</p>
-                </div>
-                <div>
-                  <span className="text-sm text-muted">Budget</span>
-                  <p className="font-medium text-dark">
-                    {budgetOptions.find((b) => b.value === formData.budget)?.label || 'Not selected'}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-sm text-muted">Timeline</span>
-                  <p className="font-medium text-dark">
-                    {timelineOptions.find((t) => t.value === formData.timeline)?.label || 'Not selected'}
-                  </p>
-                </div>
-                <div className="border-t border-border pt-4">
-                  <span className="text-sm text-muted">Contact</span>
-                  <p className="font-medium text-dark">{formData.name}</p>
-                  <p className="text-muted text-sm">{formData.email}</p>
-                  {formData.company && <p className="text-muted text-sm">{formData.company}</p>}
-                </div>
-              </div>
             </div>
           </div>
         );
       default:
-        return null;
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-brand-charcoal">Review and submit</h2>
+            <dl className="grid gap-4 rounded-2xl border border-brand-border bg-brand-light p-6 sm:grid-cols-2">
+              {[
+                ['Project type', projectTypes.find((item) => item.value === values.project_type)?.label ?? ''],
+                ['Budget', budgetOptions.find((item) => item.value === values.budget)?.label ?? ''],
+                ['Timeline', timelineOptions.find((item) => item.value === values.timeline)?.label ?? ''],
+                ['Contact', `${values.name} · ${values.email}`],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs font-bold uppercase tracking-widest text-muted">{label}</dt>
+                  <dd className="mt-1 font-semibold text-brand-charcoal">{value}</dd>
+                </div>
+              ))}
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-bold uppercase tracking-widest text-muted">Description</dt>
+                <dd className="mt-1 whitespace-pre-wrap text-sm text-brand-charcoal">{values.description}</dd>
+              </div>
+            </dl>
+          </div>
+        );
     }
   };
 
-  if (submitStatus === 'success') {
+  if (reference !== '') {
     return (
       <>
-        <section className="pt-32 pb-16 bg-gradient from-primary via-primary-900 to-primary-950 text-white">
+        <section className="bg-gradient pt-32 pb-16 text-white">
           <div className="container">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">Get a Quote</h1>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-turquoise">Quote request</p>
+            <h1 className="mt-3 text-4xl font-bold md:text-5xl">Get a quote</h1>
           </div>
         </section>
-        <Section>
-          <div className="text-center py-12 max-w-md mx-auto">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Check className="text-green-600" size={32} />
-            </div>
-            <h2 className="text-2xl font-bold text-primary mb-4">Thank You!</h2>
-            <p className="text-muted">
-              Your quote request has been submitted successfully. We'll review your project
-              requirements and get back to you within 24-48 hours.
+        <section className="section">
+          <div className="container max-w-xl text-center">
+            <CheckCircle2 className="mx-auto text-brand-turquoiseDark" size={48} />
+            <h2 className="mt-4 text-2xl font-bold text-brand-charcoal">Request received</h2>
+            <p className="mt-2 text-muted">
+              Your reference is <strong className="text-brand-charcoal">{reference}</strong>. We will review the brief and respond within 24-48 hours.
             </p>
           </div>
-        </Section>
+        </section>
       </>
     );
   }
 
   return (
     <>
-      {/* Hero */}
-      <section className="pt-32 pb-16 bg-gradient from-primary via-primary-900 to-primary-950 text-white">
+      <section className="bg-gradient pt-32 pb-16 text-white">
         <div className="container">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">Get a Quote</h1>
-          <p className="text-lg text-gray-300 max-w-2xl">
-            Tell us about your project and we'll provide you with a detailed quote and timeline.
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-turquoise">Project enquiry</p>
+          <h1 className="mt-3 max-w-3xl text-4xl font-bold md:text-5xl">Get a clear, practical quote.</h1>
+          <p className="mt-5 max-w-2xl text-lg text-white/70">
+            Share the essentials in five short steps. We will review scope, timing and budget before responding.
           </p>
         </div>
       </section>
 
-      {/* Multi-step Form */}
-      <Section>
-        <div className="max-w-2xl mx-auto">
-          {/* Progress Steps */}
-          <div className="mb-12">
-            <div className="flex items-center justify-between">
-              {steps.map((step) => (
-                <div key={step.number} className="flex items-center">
-                  <div
-                    className={clsx(
-                      'w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-colors',
-                      currentStep >= step.number
-                        ? 'bg-accent text-white'
-                        : 'bg-border text-muted'
-                    )}
-                  >
-                    {currentStep > step.number ? (
-                      <Check size={18} />
-                    ) : (
-                      step.number
-                    )}
-                  </div>
-                  {step.number < steps.length && (
-                    <div
-                      className={clsx(
-                        'h-1 w-12 md:w-20 mx-2 transition-colors',
-                        currentStep > step.number ? 'bg-accent' : 'bg-border'
-                      )}
-                    />
+      <section className="section">
+        <div className="container max-w-3xl">
+          <ol className="mb-10 flex items-center justify-between gap-1" aria-label="Quote form progress">
+            {steps.map((step, index) => (
+              <li key={step} className="flex flex-1 items-center">
+                <span
+                  className={clsx(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors',
+                    currentStep > index + 1
+                      ? 'bg-brand-turquoise text-white'
+                      : currentStep === index + 1
+                        ? 'bg-brand-orange text-white'
+                        : 'bg-brand-border text-muted'
                   )}
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 text-center">
-              <span className="text-sm text-muted">
-                Step {currentStep} of {steps.length}: {steps[currentStep - 1].title}
-              </span>
-            </div>
-          </div>
+                >
+                  {currentStep > index + 1 ? <Check size={16} /> : index + 1}
+                </span>
+                {index < steps.length - 1 && (
+                  <span
+                    className={clsx(
+                      'mx-1 h-1 flex-1 rounded-full',
+                      currentStep > index + 1 ? 'bg-brand-turquoise' : 'bg-brand-border'
+                    )}
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
 
-          {/* Form Content */}
-          <div className="bg-light rounded-2xl p-8">
-            {renderStepContent()}
+          <div className="rounded-panel border border-brand-border bg-white p-6 shadow-soft md:p-9">
+            {renderStep()}
 
-            {/* Navigation Buttons */}
-            <div className="flex justify-between mt-8">
+            <p className="mt-5 text-sm text-muted">
+              Step {currentStep} of {steps.length}: {steps[currentStep - 1]}
+            </p>
+
+            {formError !== '' && (
+              <p className="mt-4 flex items-center gap-2 text-sm font-medium text-red-600" role="alert">
+                <AlertCircle size={16} />
+                {formError}
+              </p>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
               {currentStep > 1 ? (
-                <Button variant="ghost" onClick={prevStep}>
-                  <ArrowLeft className="mr-2" size={18} />
+                <Button variant="ghost" onClick={handleBack}>
+                  <ArrowLeft className="mr-2 h-4 w-4" />
                   Previous
                 </Button>
               ) : (
-                <div />
+                <span />
               )}
 
-              {currentStep < 5 ? (
-                <Button variant="primary" onClick={nextStep}>
+              {currentStep < steps.length ? (
+                <Button variant="orange" onClick={handleNext}>
                   Next
-                  <ArrowRight className="ml-2" size={18} />
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               ) : (
-                <Button
-                  variant="primary"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? 'Submitting...' : 'Submit Quote Request'}
+                <Button variant="orange" onClick={handleSubmit} disabled={isSubmitting}>
+                  {isSubmitting ? 'Submitting…' : 'Submit quote request'}
                 </Button>
               )}
             </div>
           </div>
         </div>
-      </Section>
+      </section>
     </>
   );
-          }
+}
