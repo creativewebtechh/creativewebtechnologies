@@ -28,28 +28,31 @@ final class Database
 
     private function connectionDetails(): array
     {
-        $url = Config::get('DATABASE_URL', '');
+        $url = Config::get('MYSQL_URL', '');
+        if ($url === '') {
+            $url = Config::get('DATABASE_URL', '');
+        }
 
         if ($url !== '') {
             $parts = parse_url($url);
             if ($parts === false) {
-                throw new PDOException('Invalid DATABASE_URL.');
+                throw new PDOException('Invalid MYSQL_URL/DATABASE_URL.');
             }
 
-            $host = $parts['host'] ?? Config::get('DB_HOST', '127.0.0.1');
-            $port = (string) ($parts['port'] ?? Config::get('DB_PORT', '3306'));
+            $host = $parts['host'] ?? Config::get('MYSQLHOST', Config::get('DB_HOST', '127.0.0.1'));
+            $port = (string) ($parts['port'] ?? Config::get('MYSQLPORT', Config::get('DB_PORT', '3306')));
             $name = ltrim((string) ($parts['path'] ?? ''), '/');
             if ($name === '') {
-                $name = Config::get('DB_NAME', 'creativeweb_tech');
+                $name = Config::get('MYSQLDATABASE', Config::get('DB_NAME', 'creativeweb_tech'));
             }
-            $user = rawurldecode((string) ($parts['user'] ?? Config::get('DB_USER', 'root')));
-            $pass = rawurldecode((string) ($parts['pass'] ?? Config::get('DB_PASS', '')));
+            $user = rawurldecode((string) ($parts['user'] ?? Config::get('MYSQLUSER', Config::get('DB_USER', 'root'))));
+            $pass = rawurldecode((string) ($parts['pass'] ?? Config::get('MYSQLPASSWORD', Config::get('DB_PASS', ''))));
         } else {
-            $host = Config::get('DB_HOST', '127.0.0.1');
-            $port = Config::get('DB_PORT', '3306');
-            $name = Config::get('DB_NAME', 'creativeweb_tech');
-            $user = Config::get('DB_USER', 'root');
-            $pass = Config::get('DB_PASS', '');
+            $host = Config::get('MYSQLHOST', Config::get('DB_HOST', '127.0.0.1'));
+            $port = Config::get('MYSQLPORT', Config::get('DB_PORT', '3306'));
+            $name = Config::get('MYSQLDATABASE', Config::get('DB_NAME', 'creativeweb_tech'));
+            $user = Config::get('MYSQLUSER', Config::get('DB_USER', 'root'));
+            $pass = Config::get('MYSQLPASSWORD', Config::get('DB_PASS', ''));
         }
 
         $charset = Config::get('DB_CHARSET', 'utf8mb4');
@@ -58,6 +61,24 @@ final class Database
             'dsn' => sprintf('mysql:host=%s;port=%s;dbname=%s;charset=%s', $host, $port, $name, $charset),
             'user' => $user,
             'pass' => $pass,
+            'host' => $host,
+            'port' => $port,
+            'name' => $name,
+        ];
+    }
+
+    public function target(): array
+    {
+        try {
+            $connection = $this->connectionDetails();
+        } catch (PDOException) {
+            return ['host' => '', 'port' => '', 'name' => ''];
+        }
+
+        return [
+            'host' => $connection['host'],
+            'port' => $connection['port'],
+            'name' => $connection['name'],
         ];
     }
 

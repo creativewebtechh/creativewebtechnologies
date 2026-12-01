@@ -21,6 +21,29 @@ $schema = preg_replace('/^USE\s+[^;]*;/im', ' ', $schema) ?? $schema;
 $database = new Database();
 $count = 0;
 
+$attempts = 15;
+for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+    try {
+        $database->pdo();
+        break;
+    } catch (PDOException $exception) {
+        if ($attempt === $attempts) {
+            $target = $database->target();
+            fwrite(STDERR, sprintf(
+                "Database connection failed after %d attempts: host=%s port=%s database=%s (%s)\n",
+                $attempts,
+                $target['host'],
+                $target['port'],
+                $target['name'],
+                $exception->getMessage()
+            ));
+            exit(1);
+        }
+
+        sleep(2);
+    }
+}
+
 foreach (preg_split('/;\s*/', $schema) ?: [] as $statement) {
     $statement = trim($statement);
     if ($statement === '') {
