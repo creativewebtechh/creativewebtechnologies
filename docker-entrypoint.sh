@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-php /app/database/migrate.php
+php /app/database/migrate.php || echo "Migration failed; starting web server anyway"
 
 if [ -n "${ADMIN_PASSWORD:-}" ]; then
   php /app/database/seed_admin.php

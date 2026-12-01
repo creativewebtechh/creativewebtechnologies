@@ -6,7 +6,11 @@ $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $dist = __DIR__ . '/dist';
 
 if ($uri === '/api' || str_starts_with($uri, '/api/')) {
-    require __DIR__ . '/backend/public/index.php';
+    $apiIndex = __DIR__ . '/backend/public/index.php';
+    if (!is_file($apiIndex)) {
+        $apiIndex = __DIR__ . '/public/index.php';
+    }
+    require $apiIndex;
     return true;
 }
 
