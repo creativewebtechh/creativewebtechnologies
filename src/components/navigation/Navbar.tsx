@@ -40,7 +40,7 @@ export function Navbar() {
   }, [isOpen]);
 
   return (
-    <header className="sticky top-0 z-50 h-20 border-b border-brand-border bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 h-20 border-b border-brand-border bg-white/95 lg:backdrop-blur-md">
       <nav className="container flex h-full items-center justify-between gap-4" aria-label="Primary navigation">
         <Link to="/" className="flex min-w-0 items-center gap-3" aria-label={`${siteConfig.name} home`}>
           <img src={logo} alt="CREATIVEWEB TECHNOLOGIES LIMITED logo" className="h-10 w-auto max-w-[52px] object-contain" />
@@ -115,6 +115,7 @@ export function Navbar() {
               ref={index === 0 ? firstLinkRef : undefined}
               end={item.href === '/'}
               tabIndex={isOpen ? 0 : -1}
+              onClick={() => setIsOpen(false)}
               className={({ isActive }) =>
                 clsx(
                   'flex items-center justify-between border-b border-brand-border py-4 text-lg font-bold',
@@ -126,7 +127,22 @@ export function Navbar() {
               <span className="h-2 w-2 rounded-full bg-brand-orange" />
             </NavLink>
           ))}
-          <ButtonLink to="/contact" variant="orange" className="mt-6 w-full" tabIndex={isOpen ? 0 : -1}>
+          <ButtonLink
+            to="/academy"
+            variant="orange"
+            className="mt-6 w-full"
+            tabIndex={isOpen ? 0 : -1}
+            onClick={() => setIsOpen(false)}
+          >
+            Academy
+          </ButtonLink>
+          <ButtonLink
+            to="/contact"
+            variant="orange"
+            className="mt-6 w-full"
+            tabIndex={isOpen ? 0 : -1}
+            onClick={() => setIsOpen(false)}
+          >
             Get in touch
           </ButtonLink>
         </div>
