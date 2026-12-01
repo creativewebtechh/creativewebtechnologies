@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Layout } from './components/layout/Layout';
+import { ScrollToTop } from './components/layout/ScrollToTop';
 import { AuthProvider } from './context/AuthContext';
 import { AboutPage } from './pages/AboutPage';
 import { AcademyPage } from './pages/AcademyPage';
@@ -28,6 +29,7 @@ import { VerifyEmailPage } from './pages/VerifyEmailPage';
 function App() {
   return (
     <Router>
+      <ScrollToTop />
       <AuthProvider>
         <Layout>
           <Routes>
