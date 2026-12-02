@@ -19,6 +19,8 @@ final class Api
         $this->mailer = $mailer;
         $this->payments = $payments;
         $this->verification = $verification;
+
+        Settings::apply(Settings::load($db));
     }
 
     public function handle(): never
@@ -87,6 +89,26 @@ final class Api
 
         if ($path === '/me/enrollments' && $method === 'GET') {
             $this->studentEnrollments();
+        }
+
+        if ($path === '/me/notes' && $method === 'GET') {
+            $this->studentNotes();
+        }
+
+        if ($path === '/me/submissions' && $method === 'GET') {
+            $this->studentSubmissions();
+        }
+
+        if ($path === '/me/submissions' && $method === 'POST') {
+            $this->createSubmission();
+        }
+
+        if (preg_match('#^/notes/(\d+)/download$#', $path, $matches) === 1 && $method === 'GET') {
+            $this->downloadNote((int) $matches[1]);
+        }
+
+        if (preg_match('#^/submissions/(\d+)/download$#', $path, $matches) === 1 && $method === 'GET') {
+            $this->downloadSubmission((int) $matches[1]);
         }
 
         if ($path === '/enrollments' && $method === 'POST') {
@@ -173,6 +195,34 @@ final class Api
             $this->updatePayment((int) $matches[1]);
         }
 
+        if ($path === '/admin/notes' && $method === 'GET') {
+            $this->auth->requireAdmin();
+            $this->adminNotes();
+        }
+
+        if ($path === '/admin/notes' && $method === 'POST') {
+            $this->auth->requireAdmin();
+            $this->auth->verifyCsrf();
+            $this->createNote();
+        }
+
+        if (preg_match('#^/admin/notes/(\d+)$#', $path, $matches) === 1 && $method === 'DELETE') {
+            $this->auth->requireAdmin();
+            $this->auth->verifyCsrf();
+            $this->deleteNote((int) $matches[1]);
+        }
+
+        if ($path === '/admin/submissions' && $method === 'GET') {
+            $this->auth->requireAdmin();
+            $this->adminSubmissions();
+        }
+
+        if (preg_match('#^/admin/submissions/(\d+)$#', $path, $matches) === 1 && $method === 'PATCH') {
+            $this->auth->requireAdmin();
+            $this->auth->verifyCsrf();
+            $this->updateSubmission((int) $matches[1]);
+        }
+
         if ($path === '/admin/admins' && $method === 'GET') {
             $this->auth->requireAdmin();
             Http::json(['admins' => $this->db->all('SELECT id, name, email, role, created_at FROM admins ORDER BY id')]);
@@ -182,6 +232,17 @@ final class Api
             $this->auth->requireAdmin();
             $this->auth->verifyCsrf();
             $this->createAdmin();
+        }
+
+        if ($path === '/admin/settings' && $method === 'GET') {
+            $this->auth->requireAdmin();
+            Http::json(['settings' => Settings::snapshot()]);
+        }
+
+        if ($path === '/admin/settings' && ($method === 'PATCH' || $method === 'PUT')) {
+            $this->auth->requireAdmin();
+            $this->auth->verifyCsrf();
+            $this->updateSettings();
         }
 
         Http::fail('Endpoint not found.', 404);
@@ -253,6 +314,49 @@ final class Api
         }
         $decoded = json_decode($value, true);
         return is_array($decoded) ? array_values(array_map('strval', $decoded)) : [];
+    }
+
+    private function uploadFile(array $data): ?array
+    {
+        $raw = $data['file_base64'] ?? $data['file'] ?? null;
+        if (!is_string($raw) || trim($raw) === '') {
+            return null;
+        }
+
+        $raw = trim($raw);
+        if (preg_match('#^data:[^;]+;base64,#', $raw) === 1) {
+            $comma = strpos($raw, ',');
+            $raw = $comma === false ? '' : substr($raw, $comma + 1);
+        }
+
+        $maxBytes = 10 * 1024 * 1024;
+        if (strlen($raw) > (int) ceil($maxBytes * 4 / 3) + 2048) {
+            Http::fail('The uploaded PDF is too large. Use a file up to 10 MB.', 422, ['file' => 'Maximum file size is 10 MB.']);
+        }
+
+        $binary = base64_decode($raw, true);
+        if ($binary === false || $binary === '') {
+            Http::fail('The uploaded file could not be read.', 422, ['file' => 'Upload a valid PDF file.']);
+        }
+        if (strlen($binary) > $maxBytes) {
+            Http::fail('The uploaded PDF is too large. Use a file up to 10 MB.', 422, ['file' => 'Maximum file size is 10 MB.']);
+        }
+        if (!str_starts_with($binary, '%PDF-')) {
+            Http::fail('Only PDF files are supported.', 422, ['file' => 'Upload a PDF file.']);
+        }
+
+        $name = $this->value($data, 'file_name', 'filename');
+        $name = preg_replace('/[^A-Za-z0-9._-]+/', '-', basename(str_replace('\\', '/', $name))) ?: '';
+        if ($name === '' || !str_ends_with(strtolower($name), '.pdf')) {
+            $name = 'note-' . date('Ymd-His') . '.pdf';
+        }
+
+        return [
+            'data' => $binary,
+            'name' => substr($name, 0, 255),
+            'mime' => 'application/pdf',
+            'size' => strlen($binary),
+        ];
     }
 
     private function publicCourse(array $row): array
@@ -515,6 +619,188 @@ final class Api
         }, $rows);
 
         Http::json(['enrollments' => $enrollments]);
+    }
+
+    private function studentNotes(): never
+    {
+        $user = $this->auth->requireUser('student');
+        $rows = $this->db->all(
+            'SELECT n.id, n.title, n.original_name, n.file_size, n.created_at, c.title AS course_title, c.slug AS course_slug FROM course_notes n LEFT JOIN courses c ON c.id = n.course_id WHERE n.student_id = ? OR (n.student_id IS NULL AND n.course_id IS NOT NULL AND n.course_id IN (SELECT e.course_id FROM enrollments e WHERE e.student_id = ?)) ORDER BY n.id DESC LIMIT 200',
+            [$user['id'], $user['id']]
+        );
+
+        $notes = array_map(static function (array $row): array {
+            return [
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'filename' => (string) $row['original_name'],
+                'file_size' => (int) $row['file_size'],
+                'course_title' => $row['course_title'] === null ? null : (string) $row['course_title'],
+                'course_slug' => $row['course_slug'] === null ? null : (string) $row['course_slug'],
+                'created_at' => (string) $row['created_at'],
+                'download_path' => '/notes/' . (int) $row['id'] . '/download',
+            ];
+        }, $rows);
+
+        Http::json(['notes' => $notes]);
+    }
+
+    private function studentSubmissions(): never
+    {
+        $user = $this->auth->requireUser('student');
+        $rows = $this->db->all(
+            'SELECT s.id, s.title, s.message, s.course_id, s.original_name, s.file_size, s.status, s.admin_remark, s.reviewed_at, s.created_at, c.title AS course_title, CASE WHEN s.file_data IS NULL THEN 0 ELSE 1 END AS has_file FROM student_submissions s LEFT JOIN courses c ON c.id = s.course_id WHERE s.student_id = ? ORDER BY s.id DESC LIMIT 200',
+            [$user['id']]
+        );
+
+        $submissions = array_map(static function (array $row): array {
+            $hasFile = (int) $row['has_file'] === 1;
+            return [
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'message' => $row['message'] === null ? '' : (string) $row['message'],
+                'course_id' => $row['course_id'] === null ? null : (int) $row['course_id'],
+                'course_title' => $row['course_title'] === null ? null : (string) $row['course_title'],
+                'filename' => $row['original_name'] === null ? null : (string) $row['original_name'],
+                'file_size' => (int) $row['file_size'],
+                'status' => (string) $row['status'],
+                'admin_remark' => $row['admin_remark'] === null ? null : (string) $row['admin_remark'],
+                'reviewed_at' => $row['reviewed_at'] === null ? null : (string) $row['reviewed_at'],
+                'created_at' => (string) $row['created_at'],
+                'has_file' => $hasFile,
+                'download_path' => $hasFile ? '/submissions/' . (int) $row['id'] . '/download' : null,
+            ];
+        }, $rows);
+
+        Http::json(['submissions' => $submissions]);
+    }
+
+    private function createSubmission(): never
+    {
+        $this->auth->verifyCsrf();
+        $user = $this->auth->requireUser('student');
+        $data = Http::body();
+
+        $title = $this->value($data, 'title');
+        if ($title === '') {
+            $title = 'Student note ' . date('Y-m-d H:i');
+        }
+        if (strlen($title) > 160) {
+            Http::fail('The note title is too long.', 422, ['title' => 'Use 160 characters or fewer.']);
+        }
+
+        $message = trim((string) ($data['message'] ?? ''));
+        if (strlen($message) > 5000) {
+            Http::fail('The note message is too long.', 422, ['message' => 'Use 5000 characters or fewer.']);
+        }
+
+        $courseId = (int) $this->value($data, 'course_id', 'courseId');
+        if ($courseId > 0) {
+            $course = $this->db->one('SELECT id FROM courses WHERE id = ? LIMIT 1', [$courseId]);
+            if ($course === null) {
+                Http::fail('Course not found.', 404);
+            }
+            $enrolled = (int) $this->db->scalar(
+                'SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND course_id = ?',
+                [$user['id'], $courseId]
+            );
+            if ($enrolled === 0) {
+                Http::fail('You can only attach a note to a course you are enrolled in.', 422);
+            }
+        }
+
+        $file = $this->uploadFile($data);
+        if ($message === '' && $file === null) {
+            Http::fail('Write a note or attach a PDF before submitting.', 422, ['message' => 'Add a message or attach a PDF.']);
+        }
+
+        $id = $this->db->insert(
+            'INSERT INTO student_submissions (student_id, course_id, title, message, original_name, mime_type, file_size, file_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $user['id'],
+                $courseId > 0 ? $courseId : null,
+                $title,
+                $message === '' ? null : $message,
+                $file['name'] ?? null,
+                $file['mime'] ?? null,
+                $file['size'] ?? 0,
+                $file['data'] ?? null,
+            ]
+        );
+
+        Http::json(['message' => 'Your note has been submitted for review.', 'id' => $id], 201);
+    }
+
+    private function downloadNote(int $id): never
+    {
+        $session = $this->auth->current();
+        if ($session === null || $session['user_type'] === '' || $session['user_id'] <= 0) {
+            Http::fail('Authentication required.', 401);
+        }
+
+        $row = $this->db->one(
+            'SELECT id, course_id, student_id, original_name, mime_type, file_data FROM course_notes WHERE id = ? LIMIT 1',
+            [$id]
+        );
+        if ($row === null || $row['file_data'] === null) {
+            Http::fail('Note not found.', 404);
+        }
+
+        if ($session['user_type'] === 'admin') {
+            $this->auth->requireAdmin();
+        } else {
+            $user = $this->auth->requireUser('student');
+            $allowed = (int) $row['student_id'] === (int) $user['id'];
+            if (!$allowed && $row['student_id'] === null && $row['course_id'] !== null) {
+                $enrolled = (int) $this->db->scalar(
+                    'SELECT COUNT(*) FROM enrollments WHERE student_id = ? AND course_id = ?',
+                    [$user['id'], (int) $row['course_id']]
+                );
+                $allowed = $enrolled > 0;
+            }
+            if (!$allowed) {
+                Http::fail('Note not found.', 404);
+            }
+        }
+
+        Http::file(
+            (string) $row['file_data'],
+            (string) ($row['mime_type'] ?: 'application/pdf'),
+            (string) $row['original_name'],
+            true
+        );
+    }
+
+    private function downloadSubmission(int $id): never
+    {
+        $session = $this->auth->current();
+        if ($session === null || $session['user_type'] === '' || $session['user_id'] <= 0) {
+            Http::fail('Authentication required.', 401);
+        }
+
+        $row = $this->db->one(
+            'SELECT id, student_id, original_name, mime_type, file_data FROM student_submissions WHERE id = ? LIMIT 1',
+            [$id]
+        );
+        if ($row === null || $row['file_data'] === null) {
+            Http::fail('Submission file not found.', 404);
+        }
+
+        if ($session['user_type'] === 'admin') {
+            $this->auth->requireAdmin();
+        } else {
+            $user = $this->auth->requireUser('student');
+            if ((int) $row['student_id'] !== (int) $user['id']) {
+                Http::fail('Submission file not found.', 404);
+            }
+        }
+
+        Http::file(
+            (string) $row['file_data'],
+            (string) ($row['mime_type'] ?: 'application/pdf'),
+            (string) $row['original_name'],
+            true
+        );
     }
 
     private function createEnrollment(): never
@@ -912,6 +1198,173 @@ final class Api
             $this->db->execute("UPDATE enrollments SET status = 'pending_payment' WHERE id = ?", [$payment['enrollment_id']]);
         }
         Http::json(['message' => 'Payment updated.']);
+    }
+
+    private function adminNotes(): never
+    {
+        $rows = $this->db->all(
+            'SELECT n.id, n.course_id, n.student_id, n.title, n.original_name, n.file_size, n.created_at, c.title AS course_title, s.name AS student_name, s.email AS student_email FROM course_notes n LEFT JOIN courses c ON c.id = n.course_id LEFT JOIN students s ON s.id = n.student_id ORDER BY n.id DESC LIMIT 300'
+        );
+
+        $notes = array_map(static function (array $row): array {
+            return [
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'filename' => (string) $row['original_name'],
+                'file_size' => (int) $row['file_size'],
+                'course_id' => $row['course_id'] === null ? null : (int) $row['course_id'],
+                'course_title' => $row['course_title'] === null ? null : (string) $row['course_title'],
+                'student_id' => $row['student_id'] === null ? null : (int) $row['student_id'],
+                'student_name' => $row['student_name'] === null ? null : (string) $row['student_name'],
+                'student_email' => $row['student_email'] === null ? null : (string) $row['student_email'],
+                'created_at' => (string) $row['created_at'],
+                'download_path' => '/notes/' . (int) $row['id'] . '/download',
+            ];
+        }, $rows);
+
+        Http::json([
+            'notes' => $notes,
+            'courses' => $this->db->all('SELECT id, title, slug FROM courses ORDER BY sort_order, id'),
+            'students' => $this->db->all('SELECT id, name, email FROM students ORDER BY name'),
+        ]);
+    }
+
+    private function createNote(): never
+    {
+        $admin = $this->auth->requireAdmin();
+        $data = Http::body();
+
+        $title = $this->value($data, 'title');
+        if (strlen($title) < 2 || strlen($title) > 160) {
+            Http::fail('Enter a note title between 2 and 160 characters.', 422, ['title' => 'Use 2 to 160 characters.']);
+        }
+
+        $courseId = (int) $this->value($data, 'course_id', 'courseId');
+        $studentId = (int) $this->value($data, 'student_id', 'studentId');
+        if ($courseId < 1 && $studentId < 1) {
+            Http::fail('Choose a course or a student for this note.', 422, ['course_id' => 'Select a course or student.']);
+        }
+
+        if ($courseId > 0) {
+            $course = $this->db->one('SELECT id FROM courses WHERE id = ? LIMIT 1', [$courseId]);
+            if ($course === null) {
+                Http::fail('Course not found.', 404);
+            }
+        }
+        if ($studentId > 0) {
+            $student = $this->db->one('SELECT id FROM students WHERE id = ? LIMIT 1', [$studentId]);
+            if ($student === null) {
+                Http::fail('Student not found.', 404);
+            }
+        }
+
+        $file = $this->uploadFile($data);
+        if ($file === null) {
+            Http::fail('Attach a PDF note to upload.', 422, ['file' => 'Upload a PDF file.']);
+        }
+
+        $id = $this->db->insert(
+            'INSERT INTO course_notes (course_id, student_id, title, original_name, mime_type, file_size, file_data, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $courseId > 0 ? $courseId : null,
+                $studentId > 0 ? $studentId : null,
+                $title,
+                $file['name'],
+                $file['mime'],
+                $file['size'],
+                $file['data'],
+                (int) $admin['id'],
+            ]
+        );
+
+        Http::json(['message' => 'PDF note uploaded.', 'id' => $id], 201);
+    }
+
+    private function deleteNote(int $id): never
+    {
+        $note = $this->db->one('SELECT id FROM course_notes WHERE id = ? LIMIT 1', [$id]);
+        if ($note === null) {
+            Http::fail('Note not found.', 404);
+        }
+        $this->db->execute('DELETE FROM course_notes WHERE id = ?', [$id]);
+        Http::json(['message' => 'Note deleted.']);
+    }
+
+    private function adminSubmissions(): never
+    {
+        $rows = $this->db->all(
+            'SELECT s.id, s.title, s.message, s.course_id, s.original_name, s.file_size, s.status, s.admin_remark, s.reviewed_at, s.created_at, CASE WHEN s.file_data IS NULL THEN 0 ELSE 1 END AS has_file, st.name AS student_name, st.email AS student_email, c.title AS course_title FROM student_submissions s JOIN students st ON st.id = s.student_id LEFT JOIN courses c ON c.id = s.course_id ORDER BY s.id DESC LIMIT 300'
+        );
+
+        $submissions = array_map(static function (array $row): array {
+            $hasFile = (int) $row['has_file'] === 1;
+            return [
+                'id' => (int) $row['id'],
+                'title' => (string) $row['title'],
+                'message' => $row['message'] === null ? '' : (string) $row['message'],
+                'course_title' => $row['course_title'] === null ? null : (string) $row['course_title'],
+                'student_name' => (string) $row['student_name'],
+                'student_email' => (string) $row['student_email'],
+                'filename' => $row['original_name'] === null ? null : (string) $row['original_name'],
+                'file_size' => (int) $row['file_size'],
+                'status' => (string) $row['status'],
+                'admin_remark' => $row['admin_remark'] === null ? null : (string) $row['admin_remark'],
+                'reviewed_at' => $row['reviewed_at'] === null ? null : (string) $row['reviewed_at'],
+                'created_at' => (string) $row['created_at'],
+                'has_file' => $hasFile,
+                'download_path' => $hasFile ? '/submissions/' . (int) $row['id'] . '/download' : null,
+            ];
+        }, $rows);
+
+        Http::json(['submissions' => $submissions]);
+    }
+
+    private function updateSubmission(int $id): never
+    {
+        $admin = $this->auth->requireAdmin();
+        $row = $this->db->one('SELECT id, admin_remark FROM student_submissions WHERE id = ? LIMIT 1', [$id]);
+        if ($row === null) {
+            Http::fail('Submission not found.', 404);
+        }
+
+        $data = Http::body();
+        $rawRemark = $data['admin_remark'] ?? null;
+        $remark = is_scalar($rawRemark) ? trim((string) $rawRemark) : (string) ($row['admin_remark'] ?? '');
+        if (strlen($remark) > 5000) {
+            Http::fail('The remark is too long.', 422, ['admin_remark' => 'Use 5000 characters or fewer.']);
+        }
+
+        $status = $this->value($data, 'status');
+        if ($status === '') {
+            $status = $remark !== '' ? 'reviewed' : 'submitted';
+        }
+        if (!in_array($status, ['submitted', 'reviewed'], true)) {
+            Http::fail('Invalid submission status.', 422);
+        }
+
+        $reviewed = $status === 'reviewed';
+        $this->db->execute(
+            'UPDATE student_submissions SET admin_remark = ?, status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?',
+            [
+                $remark === '' ? null : $remark,
+                $status,
+                $reviewed ? (int) $admin['id'] : null,
+                $reviewed ? date('Y-m-d H:i:s') : null,
+                $id,
+            ]
+        );
+
+        Http::json(['message' => 'Submission updated.']);
+    }
+
+    private function updateSettings(): never
+    {
+        Settings::update($this->db, Http::body());
+        Settings::apply(Settings::load($this->db));
+        Http::json([
+            'message' => 'Settings saved.',
+            'settings' => Settings::snapshot(),
+        ]);
     }
 
     private function createAdmin(): never

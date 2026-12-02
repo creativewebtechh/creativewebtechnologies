@@ -24,6 +24,21 @@ final class Http
         return is_array($data) ? $data : [];
     }
 
+    public static function file(string $data, string $mime, string $filename, bool $inline = true): never
+    {
+        $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', basename(str_replace('\\', '/', $filename))) ?: 'download.pdf';
+        $mime = preg_match('#^[a-z0-9.+-]+/[a-z0-9.+-]+$#i', $mime) === 1 ? $mime : 'application/octet-stream';
+
+        http_response_code(200);
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . strlen($data));
+        header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, max-age=0, must-revalidate');
+        echo $data;
+        exit;
+    }
+
     public static function method(): string
     {
         return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

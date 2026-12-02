@@ -140,6 +140,51 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS settings (
+  setting_key VARCHAR(120) PRIMARY KEY,
+  setting_value TEXT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS course_notes (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  course_id INT UNSIGNED NULL,
+  student_id INT UNSIGNED NULL,
+  title VARCHAR(160) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(120) NOT NULL DEFAULT 'application/pdf',
+  file_size INT UNSIGNED NOT NULL DEFAULT 0,
+  file_data MEDIUMBLOB NOT NULL,
+  created_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_course_notes_course (course_id),
+  INDEX idx_course_notes_student (student_id),
+  CONSTRAINT fk_course_notes_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_course_notes_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS student_submissions (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  student_id INT UNSIGNED NOT NULL,
+  course_id INT UNSIGNED NULL,
+  title VARCHAR(160) NOT NULL,
+  message TEXT NULL,
+  original_name VARCHAR(255) NULL,
+  mime_type VARCHAR(120) NULL,
+  file_size INT UNSIGNED NOT NULL DEFAULT 0,
+  file_data MEDIUMBLOB NULL,
+  status ENUM('submitted','reviewed') NOT NULL DEFAULT 'submitted',
+  admin_remark TEXT NULL,
+  reviewed_by INT UNSIGNED NULL,
+  reviewed_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_student_submissions_student (student_id),
+  INDEX idx_student_submissions_course (course_id),
+  CONSTRAINT fk_student_submissions_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+  CONSTRAINT fk_student_submissions_course FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT INTO courses (slug, title, description, objectives, skills, level, duration_label, price_ngn, active, sort_order) VALUES
 ('html-and-css', 'HTML and CSS', 'Build structured, responsive web pages with modern semantic HTML and CSS layout techniques.', '["Create semantic page structures","Style responsive layouts","Understand accessibility basics"]', '["HTML","CSS","Responsive Design"]', 'Beginner', '4 weeks', NULL, 1, 1),
 ('javascript', 'JavaScript', 'Learn the language of the web through practical exercises and small interactive projects.', '["Understand core language concepts","Work with the DOM","Write reusable functions"]', '["JavaScript","DOM","Problem Solving"]', 'Beginner', '6 weeks', NULL, 1, 2),
