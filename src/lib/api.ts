@@ -71,6 +71,10 @@ const API_BASE =
     ? configuredBase.trim().replace(/\/$/, '')
     : '/api';
 
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 type UnknownRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -241,4 +245,5 @@ export const api = {
   post: <T>(path: string, body: unknown) => request<T>(path, jsonBody(body)),
   patch: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };

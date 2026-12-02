@@ -57,6 +57,8 @@ function App() {
             <Route element={<ProtectedRoute role="student" />}>
               <Route path="/student" element={<StudentDashboardPage />} />
               <Route path="/student/enrollments" element={<StudentDashboardPage />} />
+              <Route path="/student/notes" element={<StudentDashboardPage />} />
+              <Route path="/student/submissions" element={<StudentDashboardPage />} />
             </Route>
 
             <Route element={<ProtectedRoute role="admin" />}>
@@ -66,6 +68,9 @@ function App() {
               <Route path="/admin/students" element={<AdminDashboardPage />} />
               <Route path="/admin/enrollments" element={<AdminDashboardPage />} />
               <Route path="/admin/payments" element={<AdminDashboardPage />} />
+              <Route path="/admin/notes" element={<AdminDashboardPage />} />
+              <Route path="/admin/submissions" element={<AdminDashboardPage />} />
+              <Route path="/admin/settings" element={<AdminDashboardPage />} />
               <Route path="/admin/admins" element={<AdminDashboardPage />} />
             </Route>
 

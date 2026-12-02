@@ -22,7 +22,9 @@ declare module 'lucide-react' {
   export const Code: LucideIcon;
   export const Code2: LucideIcon;
   export const CreditCard: LucideIcon;
+  export const Download: LucideIcon;
   export const Eye: LucideIcon;
+  export const FileText: LucideIcon;
   export const GitBranch: LucideIcon;
   export const Github: LucideIcon;
   export const Globe: LucideIcon;
@@ -46,12 +48,16 @@ declare module 'lucide-react' {
   export const RefreshCw: LucideIcon;
   export const Rocket: LucideIcon;
   export const Search: LucideIcon;
+  export const Send: LucideIcon;
   export const Server: LucideIcon;
   export const Shield: LucideIcon;
   export const ShoppingCart: LucideIcon;
   export const Smartphone: LucideIcon;
+  export const Sparkles: LucideIcon;
   export const Target: LucideIcon;
+  export const Trash2: LucideIcon;
   export const Twitter: LucideIcon;
+  export const Upload: LucideIcon;
   export const Users: LucideIcon;
   export const X: LucideIcon;
   export const Zap: LucideIcon;
